@@ -5,6 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { parseArr } from "@/lib/utils";
+import { consumeFeature, refundFeature } from "@/lib/plans";
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -15,6 +16,9 @@ export async function POST(req: Request) {
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json({ error: "AI not configured" }, { status: 503 });
   }
+
+  const gate = await consumeFeature(session.user.id, session.user.role, "COVER_LETTER");
+  if (!gate.ok) return NextResponse.json({ error: gate.error, upgrade: true }, { status: 403 });
 
   const { jobTitle, company, jobDesc } = await req.json();
 
@@ -83,6 +87,7 @@ Rules:
     const content = (message.content[0] as { type: string; text: string }).text.trim();
     return NextResponse.json({ success: true, content });
   } catch (err: any) {
+    await refundFeature(session.user.id, "COVER_LETTER");
     console.error("Cover letter AI error:", err?.message);
     return NextResponse.json({ error: err?.message ?? "AI error" }, { status: 500 });
   }

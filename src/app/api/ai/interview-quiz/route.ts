@@ -4,6 +4,7 @@ export const maxDuration = 60;
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { auth } from "@/lib/auth";
+import { consumeFeature, refundFeature } from "@/lib/plans";
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -30,6 +31,9 @@ export async function POST(req: NextRequest) {
     | "medium"
     | "hard";
   const count = Math.max(3, Math.min(15, Number(body.count) || 5));
+
+  const gate = await consumeFeature(session.user.id, session.user.role, "MOCK_EXAM");
+  if (!gate.ok) return NextResponse.json({ error: gate.error, upgrade: true }, { status: 403 });
 
   const prompt = `You are an interview-prep assistant. Generate ${count} multiple-choice interview questions on the topic: "${topic}" at ${difficulty} difficulty.
 
@@ -82,6 +86,7 @@ Rules:
     return NextResponse.json({ success: true, data: result });
   } catch (err: unknown) {
     const e = err as { message?: string };
+    await refundFeature(session.user.id, "MOCK_EXAM");
     console.error("interview-quiz failed:", err);
     return NextResponse.json({ error: e?.message ?? "Failed to generate questions" }, { status: 500 });
   }

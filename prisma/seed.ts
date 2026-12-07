@@ -26,6 +26,24 @@ async function main() {
   });
   console.log("Admin created:", admin.email);
 
+  // Plans
+  const plans = [
+    { slug: "free", name: "Free", description: "Get started at no cost", priceMonthly: 0, priceYearly: 0, isDefault: true, order: 0,
+      features: [["RESUME","Resume downloads",1],["COVER_LETTER","Cover letters",1],["MOCK_EXAM","Mock exams",3]] },
+    { slug: "pro", name: "Pro", description: "For active job seekers", priceMonthly: 900, priceYearly: 9000, isFeatured: true, order: 1,
+      features: [["RESUME","Resume downloads",null],["COVER_LETTER","Cover letters",null],["MOCK_EXAM","Mock exams",null]] },
+  ];
+  for (const p of plans) {
+    const { features, ...data } = p;
+    const plan = await prisma.plan.upsert({ where: { slug: p.slug }, update: {}, create: data });
+    if ((await prisma.planFeature.count({ where: { planId: plan.id } })) === 0) {
+      await prisma.planFeature.createMany({
+        data: features.map(([key, label, limit], order) => ({ planId: plan.id, key: key as string, label: label as string, limit: limit as number | null, order })),
+      });
+    }
+  }
+  console.log("Plans seeded");
+
   // Create demo user
   const demoPassword = await bcrypt.hash("demo1234!", 12);
   const demo = await prisma.user.upsert({

@@ -9,6 +9,7 @@ import {
   Layout,
   ChartBar,
   ShieldCheck,
+  CreditCard,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ const adminLinks = [
   { href: "/admin/users", icon: Users, label: "Users" },
   { href: "/admin/jobs", icon: Briefcase, label: "Jobs" },
   { href: "/admin/templates", icon: Layout, label: "Templates" },
+  { href: "/admin/plans", icon: CreditCard, label: "Plans" },
   { href: "/admin/analytics", icon: ChartBar, label: "Analytics" },
 ];
 

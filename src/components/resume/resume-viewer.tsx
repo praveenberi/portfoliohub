@@ -134,7 +134,19 @@ export function ResumeViewer({ data }: { data: ResumeData }) {
     updateExtra:         (id, p) => setEdited((prev) => ({ ...prev, extras:         patchById(prev.extras,         id, p) })),
   };
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
+    try {
+      const res = await fetch("/api/usage/consume", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: "RESUME" }),
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        alert(j.error ?? "Your plan does not allow this action.");
+        return;
+      }
+    } catch { /* offline: let the print proceed */ }
     // On mobile, window.open() + document.write() produces a blank page.
     // Sidebar is hidden (hidden md:flex), header/tab bar have print:hidden —
     // so window.print() directly works cleanly on mobile.
